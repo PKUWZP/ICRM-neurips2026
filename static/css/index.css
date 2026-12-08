@@ -1,0 +1,189 @@
+body {
+  font-family: 'Noto Sans', sans-serif;
+  color: #363636;
+}
+
+.publication-title,
+.publication-authors,
+.teaser {
+  font-family: 'Google Sans', sans-serif;
+}
+
+.publication-title .big {
+  font-size: 3rem;
+}
+
+.publication-awards {
+  color: #ff3860;
+  font-weight: bolder;
+}
+
+.publication-authors a:hover {
+  text-decoration: underline;
+}
+
+.author-block {
+  display: inline-block;
+  margin: 0 0.35rem;
+}
+
+.c-nubank { color: #820ad1; }
+.c-google { color: #008AD7; }
+
+.link-block a {
+  margin: 5px 3px;
+}
+
+.teaser .hero-body {
+  padding-top: 0;
+  padding-bottom: 3rem;
+}
+
+.section-alt {
+  background-color: #efeff081;
+}
+
+.section h2.title .fas,
+.section h2.title .far {
+  color: #820ad1;
+  margin-right: 0.4rem;
+  font-size: 0.85em;
+}
+
+h3.title.is-4 {
+  margin-top: 2.5rem;
+}
+
+figure.paper-fig {
+  margin: 1.5rem auto;
+  text-align: center;
+}
+
+figure.paper-fig img {
+  width: 100%;
+  background: #fff;
+}
+
+figure.paper-fig figcaption,
+.table-caption {
+  font-size: 0.9rem;
+  color: #555;
+  margin-top: 0.6rem;
+  text-align: center;
+}
+
+.fig-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.fig-row figure {
+  flex: 1 1 260px;
+  margin: 0;
+  text-align: center;
+}
+
+.fig-row figure img {
+  width: 100%;
+}
+
+.fig-row figcaption {
+  font-size: 0.85rem;
+  color: #555;
+}
+
+.highlights .box {
+  height: 100%;
+  text-align: center;
+  box-shadow: none;
+  border: 1px solid #e3e3e8;
+}
+
+.highlights .num {
+  font-family: 'Google Sans', sans-serif;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #820ad1;
+  line-height: 1.2;
+}
+
+.highlights .lbl {
+  font-size: 0.9rem;
+  color: #555;
+}
+
+.eq-box {
+  background: #fff;
+  border: 1px solid #e3e3e8;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  margin: 1.25rem 0;
+  overflow-x: auto;
+}
+
+.theorem {
+  border-left: 4px solid #820ad1;
+  background: #f8f4fc;
+  border-radius: 0 8px 8px 0;
+  padding: 1rem 1.25rem;
+  margin: 1.25rem 0;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin: 1rem auto;
+}
+
+table.results {
+  margin: 0 auto;
+  font-size: 0.95rem;
+  width: auto;
+}
+
+table.results th,
+table.results td {
+  text-align: center;
+  vertical-align: middle;
+  padding: 0.4em 0.9em;
+  white-space: nowrap;
+}
+
+table.results td:first-child,
+table.results th:first-child {
+  text-align: left;
+}
+
+table.results .group td {
+  background: #f5f5f7;
+  font-style: italic;
+  text-align: left;
+  color: #555;
+}
+
+table.results .ours td {
+  background: #f8f4fc;
+}
+
+table.results .sd {
+  font-size: 0.72em;
+  color: #888;
+  margin-left: 2px;
+}
+
+table.results .sep td {
+  border-top: 2px solid #dbdbdb;
+}
+
+#BibTeX pre {
+  font-size: 0.85rem;
+  border-radius: 8px;
+}
+
+.footer {
+  padding: 2rem 1.5rem;
+  font-size: 0.85rem;
+  color: #666;
+}
