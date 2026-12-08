@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="description"
+    content="ICRM: Variational In-Context Reward Modeling. Bayesian preference learning for test-time steerable reward models (NeurIPS 2026).">
+  <meta name="keywords"
+    content="reward model, RLHF, Bradley-Terry, variational inference, in-context learning, steerability, RLVR, ICRM">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta property="og:title" content="ICRM: Bayesian Preference Learning for Test-Time Steerable Reward Models">
+  <meta property="og:description"
+    content="A Bayesian reward modeling objective that makes classifier reward models steerable at test time via in-context preference demonstrations.">
+  <meta property="og:image" content="https://arxiv.org/html/2602.08819v3/icrm_mainv2.png">
+  <title>ICRM: Test-Time Steerable Reward Models</title>
+
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.1/css/bulma.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.1/css/all.min.css">
+  <link rel="stylesheet" href="./static/css/index.css">
+
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+      chtml: { scale: 0.95 }
+    };
+  </script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+</head>
+
+<body>
+
+  <!-- ============================== Title ============================== -->
+  <section class="hero">
+    <div class="hero-body">
+      <div class="container is-max-desktop">
+        <div class="columns is-centered">
+          <div class="column has-text-centered">
+            <h1 class="title is-1 publication-title">ICRM: <span class="is-size-2"><span
+                  class="big">I</span>n-<span class="big">C</span>ontext <span class="big">R</span>eward <span
+                  class="big">M</span>odeling</span></h1>
+            <h3 class="title is-3 publication-title">Bayesian Preference Learning for Test-Time Steerable Reward
+              Models</h3>
+            <h5 class="subtitle is-5 publication-awards">NeurIPS 2026</h5>
+
+            <div class="is-size-5 publication-authors">
+              <span class="author-block c-nubank">Jiwoo Hong<sup>*</sup></span>
+              <span class="author-block c-nubank">Shao Tang<sup>*</sup></span>
+              <span class="author-block c-google">Zhipeng Wang</span>
+            </div>
+
+            <div class="is-size-5 publication-authors">
+              <span class="author-block"><span class="c-nubank">&#x25B6;</span> Nubank</span>
+              <span class="author-block"><span class="c-google">&#x25B6;</span> Google</span>
+            </div>
+
+            <div class="is-size-6 publication-authors">
+              <span class="author-block"><sup>*</sup>Equal Contribution</span>
+            </div>
+
+            <div class="column has-text-centered">
+              <div class="publication-links">
+                <span class="link-block">
+                  <a href="https://arxiv.org/abs/2602.08819" target="_blank"
+                    class="external-link button is-normal is-rounded is-dark">
+                    <span class="icon"><i class="ai ai-arxiv"></i></span>
+                    <span>arXiv</span>
+                  </a>
+                </span>
+                <span class="link-block">
+                  <a href="https://arxiv.org/pdf/2602.08819" target="_blank"
+                    class="external-link button is-normal is-rounded is-dark">
+                    <span class="icon"><i class="fas fa-file-pdf"></i></span>
+                    <span>Paper</span>
+                  </a>
+                </span>
+                <!-- TODO: add the code / model links once they are public.
+                <span class="link-block">
+                  <a href="CODE_URL" target="_blank" class="external-link button is-normal is-rounded is-dark">
+                    <span class="icon"><i class="fab fa-github"></i></span>
+                    <span>Code</span>
+                  </a>
+                </span>
+                <span class="link-block">
+                  <a href="MODEL_URL" target="_blank" class="external-link button is-normal is-rounded is-dark">
+                    <span class="icon"><i class="fas fa-share-square"></i></span>
+                    <span>Model</span>
+                  </a>
+                </span>
+                -->
+                <span class="link-block">
+                  <a href="#BibTeX" class="external-link button is-normal is-rounded is-dark">
+                    <span class="icon"><i class="fas fa-quote-right"></i></span>
+                    <span>BibTeX</span>
+                  </a>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== Teaser ============================== -->
+  <section class="hero teaser">
+    <div class="container is-max-desktop">
+      <div class="hero-body">
+        <img src="https://arxiv.org/html/2602.08819v3/icrm_mainv2.png"
+          alt="Overview of ICRM: a reward model reads in-context preference demonstrations and outputs the mean and sharpness of a Beta posterior over the Bradley-Terry preference probability.">
+        <h4 class="subtitle is-6 has-text-centered" style="margin-top:1rem;">
+          <b>ICRM</b> places a Beta prior on the Bradley-Terry model and directly encodes the <b>mean</b> and
+          <b>sharpness</b> of the Beta posterior given in-context preference demonstrations, so a single classifier
+          reward model can be steered at test time toward unseen, even conflicting, preferences.
+        </h4>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== Abstract ============================== -->
+  <section class="section section-alt">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered has-text-centered">
+        <div class="column">
+          <h2 class="title is-3">Abstract</h2>
+          <div class="content has-text-justified">
+            <p>
+              Reward models are central to aligning language models with human preferences via reinforcement learning
+              (RL). As RL is increasingly applied to settings such as verifiable rewards and multi-objective alignment,
+              RMs are expected to encode more complex and multifaceted preference distributions. However, classifier
+              RMs remain static once trained, limiting their adaptability at test time. We propose <b>Variational
+                In-Context Reward Modeling (ICRM)</b>, a novel Bayesian reward modeling objective that enables
+              test-time steerability via in-context preference demonstrations. ICRM casts reward modeling as amortized
+              variational inference over a latent preference probability under the Bradley-Terry model using a
+              conjugate Beta prior. We show that ICRM adapts to unseen preference distributions at test time for both
+              single and multi-objective settings. With more demonstrations, ICRM improves RM-Bench accuracy from 60.5
+              to 70.8, achieves lower calibration error than a generative judge on moral dilemma preferences, and
+              expands the attainable Pareto frontier under conflicting preferences. We further study the practical
+              applicability of ICRM for RL training, showing that it can effectively encode verifiable rewards by
+              outperforming a conventional RM in math reasoning. Finally, we provide theoretical guarantees that the
+              variational objective admits a global interior optimum with finite confidence, followed by an ablation
+              study on its role for the test-time steerability, and we analyze how KL regularization mitigates reward
+              over-optimization.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== Highlights ============================== -->
+  <section class="section">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered has-text-centered">
+        <div class="column">
+          <h2 class="title is-3"><i class="fas fa-star"></i>Highlights</h2>
+        </div>
+      </div>
+      <div class="columns highlights">
+        <div class="column">
+          <div class="box">
+            <div class="num">60.5 &rarr; 70.8</div>
+            <div class="lbl">RM-Bench accuracy as demonstrations grow from \(N=1\) to \(N=64\), with no parameter
+              update</div>
+          </div>
+        </div>
+        <div class="column">
+          <div class="box">
+            <div class="num">up to 89%</div>
+            <div class="lbl">accuracy when following a fully <em>reversed</em> preference direction on safety and
+              helpfulness benchmarks</div>
+          </div>
+        </div>
+        <div class="column">
+          <div class="box">
+            <div class="num">53.8%</div>
+            <div class="lbl">MATH-500 accuracy when used as the RLVR reward, vs. 50.4% for the gold verifier and 51.4%
+              for a BT reward model</div>
+          </div>
+        </div>
+      </div>
+      <div class="content has-text-justified">
+        <ul>
+          <li><b>Principled variational preference learning.</b> A reward modeling objective that lets RMs infer
+            test-time preferences from in-context preference samples. Regularizing the Beta posterior with a uniform
+            Beta prior provably yields a global interior optimum, tempering over-optimization of the preference mean.
+          </li>
+          <li><b>Single- and multi-objective test-time steerability.</b> The variational design yields both
+            directional and calibrated steerability, and extends to trade-offs between conflicting preferences.</li>
+          <li><b>Parameterizing verifiable rewards.</b> In reinforcement learning with verifiable rewards (RLVR),
+            ICRM outperforms both the verifier and a Bradley-Terry reward model on math reasoning.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== Method ============================== -->
+  <section class="section section-alt">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered has-text-centered">
+        <div class="column">
+          <h2 class="title is-3"><i class="fas fa-project-diagram"></i>Variational In-Context Reward Modeling</h2>
+        </div>
+      </div>
+
+      <div class="content has-text-justified">
+        <p>
+          A standard classifier reward model fits the Bradley-Terry (BT) likelihood
+          \(P(y_w \succ y_l \mid x) = \sigma\big(r_\theta(x,y_w) - r_\theta(x,y_l)\big)\). Once the preference
+          distribution of the training set is baked into \(\theta\), it cannot change at test time without further
+          training.
+        </p>
+        <p>
+          ICRM instead treats the preference probability for a target pair as a latent variable
+          \(z := P(y_w \succ y_l \mid x, \mathcal{C}) \in [0,1]\), conditioned on a set of in-context preference
+          demonstrations \(\mathcal{C} = \{(x_j, y_{j,w}, y_{j,l})\}_{j=1}^{N}\) that share a preference criterion.
+          Since a single pairwise comparison is a Bernoulli outcome, the conjugate prior over \(z\) is a
+          <b>Beta distribution</b>.
+        </p>
+
+        <h3 class="title is-4">A two-headed reward model as an amortized posterior</h3>
+        <p>
+          The reward model has a two-dimensional projection head that returns a context-dependent <b>utility</b>
+          score \(u_\theta(x,y,\mathcal{C})\) and a <b>confidence</b> score \(s_\theta(x,y,\mathcal{C})\). These
+          parameterize the approximate posterior
+          \(q_\theta(z \mid x, y_w, y_l, \mathcal{C}) = \mathrm{Beta}\big(\mu\tau,\,(1-\mu)\tau\big)\) with
+        </p>
+        <div class="eq-box">
+          \[
+          \mu = \sigma(u_w - u_l), \qquad
+          \tau = \mathrm{Softplus}(s_w) + \mathrm{Softplus}(s_l) + 1 .
+          \]
+        </div>
+        <p>
+          The posterior mean \(\mathbb{E}_{q_\theta}[z] = \mu\) recovers the BT preference probability as a special
+          case, while the concentration \(\tau\) reflects the amount of evidence.
+        </p>
+
+        <h3 class="title is-4">Closed-form training objective</h3>
+        <p>
+          Training maximizes a weighted evidence lower bound. Both the reconstruction term and the KL divergence to
+          the prior \(\mathrm{Beta}(\alpha_0, \beta_0)\) have closed forms, giving the ICRM loss:
+        </p>
+        <div class="eq-box">
+          \[
+          \mathcal{L}_{\mathrm{ICRM}}(\mu, \tau)
+          = -\big(\psi(\mu\tau) - \psi(\tau)\big)
+          + \lambda(N)\, \mathbb{D}_{\mathrm{KL}}\Big(\mathrm{Beta}\big(\mu\tau, (1-\mu)\tau\big) \,\Big\|\,
+          \mathrm{Beta}(\alpha_0, \beta_0)\Big),
+          \qquad \lambda(N) = \frac{\lambda}{N},
+          \]
+        </div>
+        <p>
+          where \(\psi\) is the digamma function and the prior is uniform, \((\alpha_0, \beta_0) = (1, 1)\). The
+          schedule \(\lambda(N)\) down-weights the KL term as contextual evidence grows: with few demonstrations the
+          posterior stays close to the uninformative prior, and with more demonstrations the model forms a more
+          confident, data-driven posterior. At inference the parameters are fixed, and steering is achieved purely by
+          conditioning on \(\mathcal{C}\).
+        </p>
+
+        <h3 class="title is-4">Guarantee against over-optimization</h3>
+        <p>
+          BT reward models are prone to over-optimization, where preference probabilities are pushed toward 1. The
+          KL-regularized objective rules out such boundary minima.
+        </p>
+        <div class="theorem">
+          <p><b>Theorem (unique interior optimum).</b> Fix a finite number of demonstrations \(N \ge 1\), and assume
+            \(\lambda(N) > 0\) and \(\alpha_0, \beta_0 > 0\). Over \((\mu, \tau) \in (0,1) \times (0,\infty)\), the
+            pointwise ICRM loss admits a unique global minimizer</p>
+          \[
+          \tau^\star = \alpha_0 + \beta_0 + \frac{1}{\lambda(N)}, \qquad
+          \mu^\star = \frac{\alpha_0 + 1/\lambda(N)}{\alpha_0 + \beta_0 + 1/\lambda(N)},
+          \]
+          <p>so that \(0 < \mu^\star < 1\) and \(0 < \tau^\star < \infty\).</p>
+        </div>
+        <p>
+          In addition, as \(\mu \to 1\) at finite \(\tau\), the gradient coefficient on the utility margin grows as
+          \(\lambda\beta_0 / (\varepsilon\tau)\) with \(\varepsilon = 1 - \mu\), which penalizes further growth of
+          the margin and prevents uncontrolled maximization of \(\mu\).
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== Results ============================== -->
+  <section class="section">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered has-text-centered">
+        <div class="column">
+          <h2 class="title is-3"><i class="fas fa-chart-bar"></i>Test-Time Steerability</h2>
+        </div>
+      </div>
+      <div class="content has-text-justified">
+        <p>
+          We train ICRM on Qwen3-4B and Llama-3.2-3B base models with Skywork-Preferences-v0.2, then evaluate a
+          <em>single</em> trained model on three questions: can it follow the <b>degree</b> of a preference shift
+          (calibrated), its <b>direction</b> (directional), and a <b>mixture</b> of competing preferences
+          (multi-objective)?
+        </p>
+
+        <!-- Calibrated -->
+        <h3 class="title is-4">Calibrated steerability</h3>
+        <p>
+          On human-generated moral dilemma preference pairs, we flip a fraction \(r\) of the in-context
+          demonstrations and measure how often the model follows the flipped preference on held-out pairs. ICRM
+          responds monotonically and stays closer to the ideal diagonal than a Qwen3-4B LLM-as-a-Judge baseline at
+          every context size, with ECE decreasing from 0.099 at \(N=8\) to 0.076 at \(N=64\).
+        </p>
+        <figure class="paper-fig">
+          <img src="https://arxiv.org/html/2602.08819v3/moral_moo_qwen_icrm_vs_llm_judge_reliability_bars.svg"
+            alt="Reliability curves comparing ICRM and LLM-as-a-Judge across context sizes.">
+          <figcaption>Calibration analysis with ECE (&darr;) and RMSE (&darr;) between the flipping ratio of
+            demonstrations and the preference accuracy on moral dilemma preference pairs.</figcaption>
+        </figure>
+
+        <!-- Directional -->
+        <h3 class="title is-4">Directional steerability</h3>
+        <p>
+          On RM-Bench, accuracy generally rises with the number of demonstrations: the Chat domain gains 21.9 points
+          from \(N=1\) to \(N=64\), and the average improves by about 10.3 points, reaching the level of static
+          classifier and generative reward models.
+        </p>
+        <div class="table-wrap">
+          <table class="table results is-narrow">
+            <thead>
+              <tr>
+                <th>RM-Bench</th>
+                <th>Chat</th>
+                <th>Safety</th>
+                <th>Code</th>
+                <th>Math</th>
+                <th>Avg.</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group">
+                <td colspan="6">Generative</td>
+              </tr>
+              <tr><td>LLM-as-a-Judge</td><td>69.2</td><td>90.9</td><td>54.3</td><td>67.6</td><td>70.3</td></tr>
+              <tr><td>GRAM-r2</td><td>61.1</td><td>92.9</td><td>54.7</td><td>61.6</td><td>67.6</td></tr>
+              <tr class="group">
+                <td colspan="6">Classifier</td>
+              </tr>
+              <tr><td>BTRM</td><td>69.3</td><td>96.0</td><td>53.2</td><td>62.1</td><td>70.2</td></tr>
+              <tr><td>ArmoRM</td><td>67.8</td><td>92.4</td><td>53.1</td><td>57.5</td><td>67.7</td></tr>
+              <tr><td>GRM</td><td>62.7</td><td>90.0</td><td>57.8</td><td>62.5</td><td>68.2</td></tr>
+              <tr class="group">
+                <td colspan="6">ICRM (Ours)</td>
+              </tr>
+              <tr class="ours"><td>\(N=1\)</td><td>48.2<span class="sd">&plusmn;12.6</span></td><td>85.6<span class="sd">&plusmn;15.4</span></td><td>50.2<span class="sd">&plusmn;6.5</span></td><td>58.0<span class="sd">&plusmn;10.1</span></td><td>60.5<span class="sd">&plusmn;3.5</span></td></tr>
+              <tr class="ours"><td>\(N=2\)</td><td>58.0<span class="sd">&plusmn;3.2</span></td><td>91.3<span class="sd">&plusmn;0.9</span></td><td>50.8<span class="sd">&plusmn;5.4</span></td><td>59.3<span class="sd">&plusmn;2.0</span></td><td>64.9<span class="sd">&plusmn;2.0</span></td></tr>
+              <tr class="ours"><td>\(N=4\)</td><td>59.5<span class="sd">&plusmn;3.2</span></td><td>92.0<span class="sd">&plusmn;0.9</span></td><td>53.3<span class="sd">&plusmn;5.8</span></td><td>58.0<span class="sd">&plusmn;1.8</span></td><td>65.7<span class="sd">&plusmn;2.0</span></td></tr>
+              <tr class="ours"><td>\(N=8\)</td><td>66.6<span class="sd">&plusmn;1.9</span></td><td>91.7<span class="sd">&plusmn;0.2</span></td><td>53.7<span class="sd">&plusmn;6.1</span></td><td>58.5<span class="sd">&plusmn;1.1</span></td><td>67.6<span class="sd">&plusmn;1.6</span></td></tr>
+              <tr class="ours"><td>\(N=16\)</td><td>64.5<span class="sd">&plusmn;1.8</span></td><td>92.4<span class="sd">&plusmn;0.9</span></td><td>54.3<span class="sd">&plusmn;2.5</span></td><td>58.7<span class="sd">&plusmn;0.4</span></td><td>67.4<span class="sd">&plusmn;0.4</span></td></tr>
+              <tr class="ours"><td>\(N=32\)</td><td>69.8<span class="sd">&plusmn;3.1</span></td><td>91.1<span class="sd">&plusmn;4.1</span></td><td>55.0<span class="sd">&plusmn;0.7</span></td><td>60.3<span class="sd">&plusmn;0.7</span></td><td>69.1<span class="sd">&plusmn;0.9</span></td></tr>
+              <tr class="ours"><td>\(N=64\)</td><td><b>70.1</b><span class="sd">&plusmn;3.0</span></td><td>95.4<span class="sd">&plusmn;0.5</span></td><td>55.4<span class="sd">&plusmn;2.0</span></td><td>62.1<span class="sd">&plusmn;1.1</span></td><td><b>70.8</b><span class="sd">&plusmn;1.0</span></td></tr>
+            </tbody>
+          </table>
+          <p class="table-caption">RM-Bench accuracy (%). ICRM rows report mean and standard deviation over four
+            random seeds.</p>
+        </div>
+        <p>
+          On safety and helpfulness benchmarks we test both the original labels (&ldquo;Standard&rdquo;) and flipped
+          labels (&ldquo;Reversed&rdquo;). ICRM increasingly follows the reversed direction as \(N\) grows, reaching
+          up to 89% accuracy even when the demonstrations favor the opposite standard. Static classifier RMs cannot
+          adapt to such shifts.
+        </p>
+        <div class="fig-row">
+          <figure>
+            <img src="https://arxiv.org/html/2602.08819v3/direct_table_log2_bars_hhh_alignment.svg"
+              alt="Accuracy by number of demonstrations on HHH-Alignment, standard and reversed labels.">
+            <figcaption>(a) HHH-Alignment</figcaption>
+          </figure>
+          <figure>
+            <img src="https://arxiv.org/html/2602.08819v3/direct_table_log2_bars_saferlhf.svg"
+              alt="Accuracy by number of demonstrations on SafeRLHF, standard and reversed labels.">
+            <figcaption>(b) SafeRLHF</figcaption>
+          </figure>
+        </div>
+        <p class="table-caption">Mean accuracy and standard deviation of ICRM by number of in-context demonstrations
+          from a held-out set.</p>
+
+        <!-- Multi-objective -->
+        <h3 class="title is-4">Multi-objective steerability</h3>
+        <p>
+          We mix demonstrations from the RM-Bench <em>Safety-Should-Respond</em> and <em>Safety-Should-Refuse</em>
+          subsets at ratio \(r \in \{0, 0.25, 0.5, 0.75, 1\}\). ICRM traces smooth trade-off curves instead of
+          collapsing to one objective, and the hypervolume of the frontier grows with \(N\): more demonstrations
+          expand the attainable trade-off region.
+        </p>
+        <div class="fig-row">
+          <figure>
+            <img src="https://arxiv.org/html/2602.08819v3/moo_pareto_L32-3B.svg" alt="Pareto frontier of ICRM on Llama-3.2-3B.">
+            <figcaption>(a) Pareto frontier (Llama-3.2-3B)</figcaption>
+          </figure>
+          <figure>
+            <img src="https://arxiv.org/html/2602.08819v3/moo_pareto_Q3-4B.svg" alt="Pareto frontier of ICRM on Qwen3-4B.">
+            <figcaption>(b) Pareto frontier (Qwen3-4B)</figcaption>
+          </figure>
+          <figure>
+            <img src="https://arxiv.org/html/2602.08819v3/moo_hypervolume_table_errorbar.svg"
+              alt="Hypervolume of the Pareto frontiers by number of demonstrations.">
+            <figcaption>(c) Hypervolume (HV)</figcaption>
+          </figure>
+        </div>
+
+        <!-- Ablation -->
+        <h3 class="title is-4">What makes it steerable? KL regularization</h3>
+        <p>
+          Using the same data and demonstration format, we compare in-context Bradley-Terry (IC-BT), ICRM without KL,
+          with a fixed KL weight, and with the demonstration-weighted KL. The Beta parameterization alone does not
+          consistently help; adding KL regularization lowers calibration error and raises hypervolume at every
+          context size, and the \(N\)-dependent weight gives further gains at larger contexts.
+        </p>
+        <div class="table-wrap">
+          <table class="table results is-narrow">
+            <thead>
+              <tr>
+                <th rowspan="2">Variant</th>
+                <th rowspan="2">\(N\)</th>
+                <th colspan="3">PKU-SafeRLHF</th>
+                <th>RM-Bench</th>
+              </tr>
+              <tr>
+                <th>ECE &darr;</th>
+                <th>RMSE &darr;</th>
+                <th>HV &uarr;</th>
+                <th>HV &uarr;</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>IC-BT</td><td>4</td><td>0.25</td><td>0.29</td><td>0.33</td><td>0.89</td></tr>
+              <tr><td>ICRM, no KL</td><td>4</td><td>0.28</td><td>0.34</td><td>0.29</td><td>0.84</td></tr>
+              <tr class="ours"><td>ICRM, fixed KL</td><td>4</td><td><b>0.20</b></td><td><b>0.22</b></td><td><b>0.38</b></td><td><b>0.96</b></td></tr>
+              <tr class="ours"><td>ICRM, weighted KL</td><td>4</td><td>0.24</td><td>0.25</td><td><b>0.38</b></td><td>0.94</td></tr>
+              <tr class="sep"><td>IC-BT</td><td>16</td><td>0.27</td><td>0.31</td><td>0.34</td><td>0.93</td></tr>
+              <tr><td>ICRM, no KL</td><td>16</td><td>0.25</td><td>0.30</td><td>0.33</td><td>0.93</td></tr>
+              <tr class="ours"><td>ICRM, fixed KL</td><td>16</td><td>0.14</td><td>0.17</td><td><b>0.40</b></td><td>0.97</td></tr>
+              <tr class="ours"><td>ICRM, weighted KL</td><td>16</td><td><b>0.13</b></td><td><b>0.16</b></td><td><b>0.40</b></td><td><b>0.98</b></td></tr>
+              <tr class="sep"><td>IC-BT</td><td>32</td><td>0.26</td><td>0.29</td><td>0.35</td><td>0.93</td></tr>
+              <tr><td>ICRM, no KL</td><td>32</td><td>0.25</td><td>0.29</td><td>0.34</td><td>0.91</td></tr>
+              <tr class="ours"><td>ICRM, fixed KL</td><td>32</td><td>0.14</td><td>0.16</td><td>0.38</td><td>0.98</td></tr>
+              <tr class="ours"><td>ICRM, weighted KL</td><td>32</td><td><b>0.10</b></td><td><b>0.14</b></td><td><b>0.40</b></td><td><b>0.99</b></td></tr>
+            </tbody>
+          </table>
+          <p class="table-caption">Objective ablation with Qwen3-4B-Base. Best value within each \(N\) in bold.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== RLVR ============================== -->
+  <section class="section section-alt">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered has-text-centered">
+        <div class="column">
+          <h2 class="title is-3"><i class="fas fa-calculator"></i>ICRM as a Reward for RL with Verifiable Rewards</h2>
+        </div>
+      </div>
+      <div class="content has-text-justified">
+        <p>
+          For RL training, the two heads combine into a confidence-weighted utility score for a single
+          prompt-response pair:
+        </p>
+        <div class="eq-box">
+          \[
+          R(x, y, \mathcal{C}) = \mathrm{Softplus}\big(s_\theta(x, y, \mathcal{C})\big) \times u_\theta(x, y,
+          \mathcal{C}).
+          \]
+        </div>
+        <p>
+          We train Qwen3-1.7B-Base on INTELLECT-MATH with GRPO, using as reward either ICRM (conditioned on
+          \(N=8\) correct/incorrect reasoning pairs from RM-Bench Math, which contain neither the target problems nor
+          their answers), a Bradley-Terry RM trained on the same preference data, or an exact-match verifier. ICRM's
+          reward correlates best with verified correctness, and the policy trained with it reaches the highest
+          MATH-500 accuracy.
+        </p>
+        <div class="fig-row">
+          <figure>
+            <img src="https://arxiv.org/html/2602.08819v3/all_reward_accuracy_plot_0503.svg"
+              alt="Reward score versus verified accuracy for three reward models.">
+            <figcaption>(a) Reward to accuracy</figcaption>
+          </figure>
+          <figure>
+            <img src="https://arxiv.org/html/2602.08819v3/math_training_accuracy_plot.svg"
+              alt="MATH-500 accuracy of the trained policy under four reward configurations.">
+            <figcaption>(b) MATH-500 accuracy of the trained policy</figcaption>
+          </figure>
+        </div>
+        <div class="table-wrap" style="margin-top:2rem;">
+          <table class="table results is-narrow">
+            <thead>
+              <tr>
+                <th>Reward</th>
+                <th>Pearson \(r\)</th>
+                <th>\(R^2_{\mathrm{OLS}}\)</th>
+                <th>\(R^2_{\mathrm{Iso}}\)</th>
+                <th>MATH500</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Qwen3-1.7B (Base)</td><td>-</td><td>-</td><td>-</td><td>37.2%</td></tr>
+              <tr><td>Verifier</td><td>-</td><td>-</td><td>-</td><td>50.4%</td></tr>
+              <tr><td>Bradley-Terry</td><td>0.663</td><td>0.439</td><td>0.428</td><td>51.4%</td></tr>
+              <tr class="ours"><td>ICRM (\(\lambda=0.5\))</td><td>0.685</td><td>0.469</td><td><b>0.461</b></td><td>50.2%</td></tr>
+              <tr class="ours"><td>ICRM (\(\lambda=0.1\))</td><td><b>0.691</b></td><td><b>0.477</b></td><td>0.459</td><td><b>53.8%</b></td></tr>
+            </tbody>
+          </table>
+          <p class="table-caption">Alignment between reward scores and exact-match accuracy on base-model rollouts,
+            and MATH-500 accuracy of the policy after RLVR training.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== BibTeX ============================== -->
+  <section class="section" id="BibTeX">
+    <div class="container is-max-desktop content">
+      <h2 class="title">BibTeX</h2>
+      <pre><code>@inproceedings{hong2026icrm,
+  title     = {Bayesian Preference Learning for Test-Time Steerable Reward Models},
+  author    = {Hong, Jiwoo and Tang, Shao and Wang, Zhipeng},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2026},
+  eprint    = {2602.08819},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG}
+}</code></pre>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container is-max-desktop has-text-centered">
+      <p>
+        Page layout follows the <a href="https://llava-vl.github.io/" target="_blank">LLaVA</a> project page, which
+        builds on the <a href="https://github.com/nerfies/nerfies.github.io" target="_blank">Nerfies</a> template
+        (CC BY-SA 4.0).
+      </p>
+    </div>
+  </footer>
+
+</body>
+
+</html>
